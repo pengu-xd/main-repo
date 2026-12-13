@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+
+echo "name of .deb file: "
+read deb_file
+
+ar x $deb_file
+sudo tar -xvf data.tar.* -C /
+sudo update-desktop-database
+
+rm -rf data.tar.* control.tar.* debian-binary
+
+echo "$deb_file installed successfully."

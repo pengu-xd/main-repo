@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Small System Report
+
+echo "=== SYSTEM REPORT ==="
+echo "Date: $(date)"
+echo "-----------------------------------"
+echo "Memory Usage (RAM):"
+free -h
+echo "-----------------------------------"
+echo "Hard Drive Usage:"
+df -h --output=source,size,used,avail,pcent /
+echo "-----------------------------------"
+echo "Active User:"
+whoami

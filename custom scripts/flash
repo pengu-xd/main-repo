@@ -1,0 +1,67 @@
+#!/usr/bin/bash
+
+# Check if the script is being run as root/sudo
+if [ "$EUID" -ne 0 ]; then
+  echo "Please run this script with sudo: sudo $0"
+  exit 1
+fi
+
+# 1. Ask for the image file path
+read -p "Path to the ISO/IMG file (e.g., /home/user/arch.iso): " IMAGE_PATH
+
+# Check if the file exists
+if [ ! -f "$IMAGE_PATH" ]; then
+  echo "Error: The file '$IMAGE_PATH' was not found!"
+  exit 1
+fi
+
+echo ""
+# Display available drives to make selection easier
+echo "=== Available Drives ==="
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+echo "========================"
+echo ""
+
+# 2. Ask for the target disk
+read -p "Which disk do you want to flash to? (e.g., sdb): " DISK
+
+# Safety check: prevent empty input
+if [ -z "$DISK" ]; then
+  echo "Error: No disk specified."
+  exit 1
+fi
+
+TARGET="/dev/$DISK"
+
+# Check if the device actually exists
+if [ ! -b "$TARGET" ]; then
+  echo "Error: $TARGET does not exist!"
+  exit 1
+fi
+
+# 3. Confirmation prompt before flashing
+echo ""
+echo "!!! WARNING !!!"
+echo "You are about to irreversibly OVERWRITE all data on $TARGET."
+echo "Selected target device details:"
+lsblk "$TARGET"
+echo ""
+read -p "Are you absolutely sure? (yes/NO): " CONFIRM
+
+if [ "$CONFIRM" != "yes" ]; then
+  echo "Operation aborted."
+  exit 1
+fi
+
+echo "Starting flash process..."
+
+# Unmount partitions if the OS auto-mounted them
+echo "Unmounting any active partitions on $TARGET..."
+umount "$TARGET"* 2>/dev/null
+
+# The actual dd command execution
+echo "Writing image to $TARGET... Please wait..."
+dd if="$IMAGE_PATH" of="$TARGET" bs=4M status=progress conv=fdatasync
+
+echo ""
+echo "=== DONE! The image has been successfully flashed to $TARGET. ==="

@@ -1,0 +1,42 @@
+#!/bin/bash
+
+# Farben für die Ausgabe
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Liste der zu prüfenden Webseiten (einfach erweitern oder anpassen)
+URLS=(
+  "https://github.com"
+  "https://web.whatsapp.com"
+  "https://discord.com"
+  "https://archlinux.org"
+  "https://linuxfromscratch.org"
+)
+
+echo "=================================================="
+echo "   Started Website-Monitoring at: ($(date '+%Y-%m-%d %H:%M:%S'))"
+echo "=================================================="
+
+for url in "${URLS[@]}"; do
+  # Misst den HTTP-Statuscode und die Gesamtzeit der Anfrage
+  response=$(curl -s -A "Mozilla/5.0" -o /dev/null -w "%{http_code} %{time_total}" --max-time 5 "$url")
+
+  # Trennt Statuscode und Zeit
+  status_code=$(echo "$response" | awk '{print $1}')
+  response_time=$(echo "$response" | awk '{print $2}')
+
+  # Auswertung des Statuscodes
+  if [ "$status_code" -eq 200 ]; then
+    echo -e "[${GREEN} OK ${NC}] $url (${response_time}s)"
+  elif [ "$status_code" -eq 301 ] || [ "$status_code" -eq 302 ]; then
+    echo -e "[${YELLOW}REDIRECT${NC}] $url - Status: $status_code"
+  elif [ "$status_code" -eq 000 ]; then
+    echo -e "[${RED}CRITICAL${NC}] $url - AVAILABILITY-TIMEOUT"
+  else
+    echo -e "[${RED} ERROR ${NC}] $url - Status: $status_code"
+  fi
+done
+
+echo "=================================================="
